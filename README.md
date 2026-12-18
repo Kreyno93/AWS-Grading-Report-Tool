@@ -1,7 +1,7 @@
 # AWS re/Start – Student Grading Reports
 
 A small Python tool that turns the grades export from the **AWS re/Start Portal** into **one individual report per student**.
-Each report lists the student's Knowledge Check (KC) and Lab results and highlights every module that has not been scored yet, so you can send each student a quick overview of their progress.
+Each report lists everything the student has completed (KCs, Labs, Activities and other scored items), everything they missed, and their overall final score, so you can send each student a quick overview of their progress.
 
 > [!WARNING]
 > **Reports contain personal grading data. Never share them publicly** (no group channels, no public repos, no shared drives).
@@ -61,9 +61,20 @@ python3 generate_student_reports.py 2026-10-05T1143_Grades-DEHAM38.csv
 
 > On Windows, use `python` or `py` instead of `python3` if `python3` is not available.
 
+The program asks who is creating the report:
+
+```
+Who is creating the report? (AWS Instructor name): Jane Instructor
+```
+
+The name is used to sign every report at the end ("Best regards, **Jane Instructor**, AWS re/Start Instructor").
+
 When it finishes, you will see something like:
 
 ```
+   Doe, Jane                                   80.31 %
+!! Roe, Richard                                65.10 %
+
 Created 18 student report(s) in student_reports.
 ```
 
@@ -77,6 +88,7 @@ python3 generate_student_reports.py <GRADES_FILE>.csv -o reports_module_3
 | --- | --- | --- |
 | `<GRADES_FILE>.csv` | Path to the exported grades CSV (required) | – |
 | `-o`, `--output-directory` | Folder where the reports are written | `student_reports` |
+| `-i`, `--instructor` | Name of the AWS Instructor who signs the reports (skips the question) | asked when the program runs |
 
 ### 4. Share the reports – individually!
 
@@ -88,33 +100,45 @@ Send each file **only to the matching student via Discord DM**. 🔒
 
 ## What a report contains
 
+Every item with points in the export is included: **Knowledge Checks (KC)**, **Labs**, **Activities** and **other scored items** (Portfolio, SimuLearn, Attendance, ...). Items worth 0 points are ignored.
+
 Each report includes:
 
-- **Student name and ID**
-- **Current Score** and **Final Score**
-  *(note: the Final Score counts all modules of the full curriculum, including modules not covered yet)*
-- **Modules Not Scored (Not Completed)**: a list of every KC and Lab without a grade
-- **KC Results**: table with module, score and status
-- **Lab Results**: table with module, score and status
+- **Student name, ID and section**
+- **Overview**: completed / missing items and points per category
+- **❌ Missing**: one table with every item that is not scored – not scored means missing
+- **✅ Completed**: one table per category with score and status
+- **🎯 Overall Final Score**: the portal's *Final Score* (missing items count as 0), the *Current Score* (graded items only) and whether the student is above 70 %
+- A note about the **AWS graduation requirements** (at least 70 % and all items completed)
+- A **signature** with the name of the AWS Instructor who created the report
 
 Example (shortened):
 
 ```markdown
-# Student Report: Doe, Jane
+# Grading Report: Jane Doe
 
-- **ID:** 123456
-- **Current Score:** 87.5
-- **Final Score:** 42.1
+## Overview
 
-## Modules Not Scored (Not Completed)
-- [Lab] [Linux] Lab - Working with Files
+| Category | Completed | Missing | Points | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Knowledge Checks (KC) | 82 / 96 | 14 | 8180 / 9600 | 85.21 % |
+| Labs | 58 / 59 | 1 | 58 / 59 | 98.31 % |
 
-## KC Results
+## ❌ Missing (2)
 
-| Module | Score | Status |
-| --- | ---: | --- |
-| KC - Linux Fundamentals | 100 | Completed |
+| # | Category | Item | Points possible |
+| ---: | --- | --- | ---: |
+| 1 | KC | Cloud Economics | 100 |
+| 2 | Lab | [AI] Lab- Amazon SageMaker - Training a machine-learning model | 1 |
+
+## 🎯 Overall Final Score
+
+| | Score |
+| --- | ---: |
+| **Final Score** (missing items count as 0) | **80.31 %** |
 ```
+
+When it runs, the program also prints every student's Final Score; students below 70 % are marked with `!!`.
 
 The program automatically skips the *Points Possible* row and the *Test Student* account.
 
@@ -135,5 +159,6 @@ The program automatically skips the *Points Possible* row and the *Test Student*
 | --- | --- |
 | `error: the following arguments are required: input_csv` | Add the CSV filename to the command (see step 3). |
 | `FileNotFoundError` | Check that the CSV is in the same folder and the filename is spelled correctly. |
-| `The CSV file contains no KC or Lab module columns.` | The export (or your module filter) contains no KCs/Labs. Export again with a different filter. |
+| `The CSV file contains no scored items (KC, Lab, ...).` | The export (or your module filter) contains no items with points. Export again with a different filter. |
+| `The CSV file has no 'Points Possible' row.` | Use the unmodified CSV export from the portal. |
 | `python3: command not found` (Windows) | Use `python` or `py` instead. |
