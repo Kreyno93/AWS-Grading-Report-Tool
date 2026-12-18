@@ -106,9 +106,11 @@ def display_name(column: str, category: str) -> str:
     return re.sub(r"\s+", " ", name).strip()
 
 
-def is_skipped_row(student: str) -> bool:
+def is_skipped_row(student: str, include_test_student: bool = False) -> bool:
     normalized = re.sub(r"\s+", " ", student.casefold()).strip()
-    return not normalized or normalized in {"points possible", "test student", "student, test"}
+    if not normalized or normalized == "points possible":
+        return True
+    return not include_test_student and normalized in {"test student", "student, test"}
 
 
 def safe_filename(student_name: str, student_id: str) -> str:
@@ -154,7 +156,9 @@ def find_items(header: list[str], points_row: list[str]) -> list[Item]:
     return items
 
 
-def load_gradebook(path: Path) -> tuple[list[Item], list[dict[str, str]]]:
+def load_gradebook(
+    path: Path, include_test_student: bool = False
+) -> tuple[list[Item], list[dict[str, str]]]:
     rows = read_csv_rows(path)
     if not rows:
         raise ValueError("The CSV file is empty.")
@@ -174,7 +178,7 @@ def load_gradebook(path: Path) -> tuple[list[Item], list[dict[str, str]]]:
     students = []
     for row in rows[1:]:
         record = dict(zip(header, (cell.strip() for cell in row)))
-        if not is_skipped_row(record.get("Student", "")):
+        if not is_skipped_row(record.get("Student", ""), include_test_student):
             students.append(record)
     return items, students
 
@@ -288,7 +292,8 @@ def build_report(
     lines += ["", "## ✅ Completed"]
     for category, cat_results in by_category.items():
         completed = [r for r in cat_results if not r.is_missing]
-        lines += ["", f"### {CATEGORY_TITLES[category]} ({len(completed)} / {len(cat_results)})", ""]
+        done, missing, _, _ = category_summary(cat_results)
+        lines += ["", f"### {CATEGORY_TITLES[category]} ({done} / {done + missing})", ""]
         if not completed:
             lines.append("_None completed yet._")
             continue
@@ -323,9 +328,12 @@ def build_report(
 
 
 def generate_reports(
-    input_csv: Path, output_directory: Path, instructor: str
+    input_csv: Path,
+    output_directory: Path,
+    instructor: str,
+    include_test_student: bool = False,
 ) -> list[tuple[str, float | None]]:
-    items, students = load_gradebook(input_csv)
+    items, students = load_gradebook(input_csv, include_test_student)
     output_directory.mkdir(parents=True, exist_ok=True)
     summary = []
     for student in students:
@@ -353,6 +361,11 @@ def parse_args() -> argparse.Namespace:
         "--instructor",
         help="Name of the AWS Instructor who signs the reports (asked for if omitted).",
     )
+    parser.add_argument(
+        "--include-test-student",
+        action="store_true",
+        help="Also create a report for the 'Test Student' account (skipped by default).",
+    )
     return parser.parse_args()
 
 
@@ -374,7 +387,9 @@ def ask_instructor() -> str:
 def main() -> None:
     args = parse_args()
     instructor = (args.instructor or "").strip() or ask_instructor()
-    summary = generate_reports(args.input_csv, args.output_directory, instructor)
+    summary = generate_reports(
+        args.input_csv, args.output_directory, instructor, args.include_test_student
+    )
     for name, score in summary:
         flag = "  " if score is not None and score >= PASS_THRESHOLD else "!!"
         print(f"{flag} {name:<40} {fmt_percent(score):>10}")

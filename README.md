@@ -89,6 +89,7 @@ python3 generate_student_reports.py <GRADES_FILE>.csv -o reports_module_3
 | `<GRADES_FILE>.csv` | Path to the exported grades CSV (required) | – |
 | `-o`, `--output-directory` | Folder where the reports are written | `student_reports` |
 | `-i`, `--instructor` | Name of the AWS Instructor who signs the reports (skips the question) | asked when the program runs |
+| `--include-test-student` | Also create a report for the *Test Student* account (normally skipped) | off |
 
 ### 4. Share the reports – individually!
 
@@ -99,6 +100,13 @@ Send each file **only to the matching student via Discord DM**. 🔒
 ---
 
 ## What a report contains
+
+> [!TIP]
+> See [examples/Student_Test_000000.md](examples/Student_Test_000000.md) for a complete sample report. It's built from the fake data in [examples/sample_grades.csv](examples/sample_grades.csv):
+>
+> ```bash
+> python3 generate_student_reports.py examples/sample_grades.csv -o examples -i "Sample Instructor" --include-test-student
+> ```
 
 Every item with points in the export is included: **Knowledge Checks (KC)**, **Labs**, **Activities** and **other scored items** (Portfolio, SimuLearn, Attendance, ...). Items worth 0 points are ignored.
 
