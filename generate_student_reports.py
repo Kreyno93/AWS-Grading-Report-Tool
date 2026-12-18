@@ -28,6 +28,13 @@ CATEGORY_TITLES = {
 ITEM_COLUMN = re.compile(r"\(\d+\)\s*$")  # gradable items end with their Canvas ID, e.g. "(664297)"
 EXCUSED_VALUES = {"ex", "excused"}
 
+# Items left out of the reports entirely (matched by their display name, case-insensitive).
+EXCLUDED_ITEMS = {
+    "graduated",
+    "leadership principles | learn and be curious",
+    "roll call attendance",
+}
+
 
 @dataclass
 class Item:
@@ -140,7 +147,10 @@ def find_items(header: list[str], points_row: list[str]) -> list[Item]:
         if not possible or possible <= 0:
             continue  # ungraded / informational items cannot be scored
         category = categorize(column)
-        items.append(Item(column, display_name(column, category), category, possible))
+        name = display_name(column, category)
+        if name.casefold() in EXCLUDED_ITEMS:
+            continue
+        items.append(Item(column, name, category, possible))
     return items
 
 
